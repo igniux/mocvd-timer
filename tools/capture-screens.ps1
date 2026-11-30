@@ -33,7 +33,7 @@ function Capture([string]$Name) {
     Adb pull /sdcard/mocvd-capture.png (Join-Path $taskDestination "$Name.png") | Out-Null
     Write-Output "Captured $Name"
 }
-Adb install -r (Join-Path $taskRoot 'app\build-v1.2.0\outputs\apk\debug\app-debug.apk') | Out-Null
+Adb install -r (Join-Path $taskRoot 'app\build-v1.3.0\outputs\apk\debug\app-debug.apk') | Out-Null
 Adb shell am start -n lt.ignas.mocvd/.MainActivity | Out-Null
 Start-Sleep -Seconds 1
 $taskCurrent = Nodes

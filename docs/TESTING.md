@@ -16,8 +16,9 @@ Run accelerated tests only as simulations, without relying on them for a live la
 | No early measurement warning | In simulation, wait 13 real seconds after Start Growth | No measurement notification; growth continues |
 | Measurement start | Wait 23 real seconds after Start Growth | Start measurement notification; growth remains active |
 | Completion warning / finish | Default simulation: 140 / 150 real seconds | Five-minute warning, then estimated completion; manual dismissal is available |
-| One-click completion | Tap Process complete after growth ends | No confirmation popup; reminders cleared; Prepare next growth appears |
-| Repeat growth | Tap Prepare next growth, edit hold if needed, then Start Growth | No preparation cycles; retained hold; manual start with fresh measurement/completion deadlines and no previous reminder IDs |
+| One-click completion | Tap Process complete after growth ends | No confirmation popup; old reminders cleared; growth panel appears directly |
+| Repeat growth | Select the hold directly on the next growth panel, then tap Start Growth | No preparation button or cycles; retained default hold; fresh measurement/completion deadlines and no previous reminder IDs |
+| Skip preparation | Tap ⏭ Skip to growth from idle, running, paused or waiting preparation | All remaining cycles bypassed; growth panel waits for time selection and Start Growth; old stage alarms cannot complete the new session |
 | Full preparation after growth | After Process complete, tap Start full preparation | Starts Vacuum 1 with a full timer |
 | Reactor edit before measurement | Increase the hold from 600 to 900 seconds | Display-only total becomes 4800 s; growth start and measurement deadline unchanged |
 | Reactor edit after measurement | Increase hold after 11:30 elapsed | Measurement is not repeated; completion reminders shift |
@@ -45,7 +46,7 @@ Useful commands (add `-s emulator-5554` after `adb` to select a specific emulato
 
 ```powershell
 adb devices
-adb install -r app\build-v1.2.0\outputs\apk\debug\app-debug.apk
+adb install -r app\build-v1.3.0\outputs\apk\debug\app-debug.apk
 adb shell am start -n lt.ignas.mocvd/.MainActivity
 adb shell am kill lt.ignas.mocvd
 adb shell dumpsys alarm

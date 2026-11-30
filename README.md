@@ -2,6 +2,8 @@
 
 An offline Kotlin / Jetpack Compose Android app for a manually operated MOCVD laboratory workflow. App name: **MOCVD Timer**. Application ID: `lt.ignas.mocvd`.
 
+**Version 1.3.0 (30 November 2026):** **Process complete** opens the next growth panel directly. Select the hold on that panel, then tap **Start Growth**; there is no Prepare next growth step. **⏭ Skip to growth** goes from idle or any preparation stage straight to the growth panel, waiting for manual start.
+
 **Version 1.2.0 (19 October 2026):** Growth Ready waits silently. The ongoing notification is a compact neutral row with a bold live countdown, without an expanded colored panel or activity bar. **Process complete** acknowledges finished growth in one click. **Prepare next growth** then skips vacuum/atmosphere cycles, retains the reactor hold setting, and waits for **Start Growth**. **Start full preparation** remains available.
 
 **Version 1.1.1 (19 October 2026):** fixed stage-alarm audio initialization by loading the static PCM sound before requiring the playback-ready state. The fix remains included.
@@ -34,9 +36,9 @@ Build without the helper, with `JAVA_HOME` set to Android Studio's JDK:
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-Debug APK: `app/build-v1.2.0/outputs/apk/debug/app-debug.apk`. This release uses a fresh output directory because Windows protected parts of the previous generated `app/build` tree from deletion. Source files stay in the same locations. The APK is a locally installable, debug-signed build for personal evaluation. The latest packaged APK is `deliverables/MOCVD-Timer-v1.2.0-debug.apk`. It updates earlier versions in place with the same package identity and signing key; an active v1.0 growth estimate is preserved until the hold time is saved.
+Debug APK: `app/build-v1.3.0/outputs/apk/debug/app-debug.apk`. This release uses a fresh output directory because Windows protected parts of the previous generated `app/build` tree from deletion. Source files stay in the same locations. The APK is a locally installable, debug-signed build for personal evaluation. The latest packaged APK is `deliverables/MOCVD-Timer-v1.3.0-debug.apk`. It updates earlier versions in place with the same package identity and signing key; an active v1.0 growth estimate is preserved until the hold time is saved.
 
-`deliverables/MOCVD-Timer-v1.2.0-project.zip` contains the portable Android Studio source project, without local SDK paths, IDE settings or build caches. Recreate both packages after a validated build with `powershell -ExecutionPolicy Bypass -File .\tools\package.ps1`.
+`deliverables/MOCVD-Timer-v1.3.0-project.zip` contains the portable Android Studio source project, without local SDK paths, IDE settings or build caches. Recreate both packages after a validated build with `powershell -ExecutionPolicy Bypass -File .\tools\package.ps1`.
 
 ## Laboratory workflow
 
@@ -49,8 +51,8 @@ Debug APK: `app/build-v1.2.0/outputs/apk/debug/app-debug.apk`. This release uses
 - Default growth estimate: 4500 seconds (75 minutes).
 - The measurement reminder is fixed at growth-start **+690 seconds (11:30)**. There is **no +390-second / five-minute pre-warning**. The notification says **Start measurement** and never pauses growth, changes its start, or opens a mandatory measurement screen.
 - The completion warning is estimate-end −300 seconds; the final reminder says **Estimated growth time finished**. A shorter estimate retains the measurement deadline, even if that deadline falls after the estimated end; dismissing/resetting the session cancels all remaining reminders.
-- At estimated completion, tap **Process complete** once to acknowledge the timer and clear its reminders. No confirmation popup appears. The estimate does not confirm physical reactor completion.
-- Tap **Prepare next growth** to reuse the reactor hold setting and skip preparation cycles. Adjust the hold on Growth Ready, then tap **Start Growth** to start a fresh measurement/completion schedule. **Start full preparation** begins the six-stage preparation sequence instead. The next-growth option survives closing/reopening the app.
+- At estimated completion, tap **Process complete** once to clear old reminders and open the next growth panel. Select the hold directly on that panel and tap **Start Growth** to start fresh measurement/completion reminders. No intermediate preparation button or confirmation popup appears. The estimate does not confirm physical reactor completion.
+- Use **⏭ Skip to growth** from idle or any preparation stage to bypass all remaining vacuum/atmosphere cycles. This opens growth setup without starting its timer. **Start full preparation** remains available after completion, and the next-growth panel survives closing/reopening the app.
 
 ## Editing an estimate
 

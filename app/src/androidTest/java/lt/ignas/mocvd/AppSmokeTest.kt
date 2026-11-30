@@ -20,6 +20,15 @@ import lt.ignas.mocvd.platform.Notifications
 
 @RunWith(AndroidJUnit4::class)
 class AppSmokeTest {
+    @Test fun skipControlLeavesPreparationAndWaitsForTimeSelection() {
+        device.findObject(By.text("Start process")).click()
+        waitFor { controller.state.value.saved.session.stage == Stage.VACUUM_1 }
+        device.wait(Until.findObject(By.text("⏭ Skip to growth")), 6000).click()
+        waitFor { controller.state.value.saved.session.stage == Stage.GROWTH_READY }
+        assertTrue(TimerEngine.pending(controller.state.value.saved.session).isEmpty())
+        assertNotNull(device.wait(Until.findObject(By.clazz("android.widget.EditText")), 6000))
+        assertNotNull(device.findObject(By.text("Start Growth")))
+    }
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app get() = instrumentation.targetContext.applicationContext as MocvdApplication
     private val controller get() = app.controller
@@ -170,18 +179,19 @@ class AppSmokeTest {
         device.findObjects(By.text("Process complete")).last().click()
         waitFor { controller.state.value.saved.session.readyForNextGrowth }
         assertFalse(device.hasObject(By.text("Confirm")))
-        waitFor { app.getSystemService(NotificationManager::class.java).activeNotifications.isEmpty() }
-        val prepareNext = device.wait(Until.findObject(By.text("Prepare next growth")), 6000)
-        assertNotNull(prepareNext)
-        prepareNext.click()
-        waitFor { controller.state.value.saved.session.stage == Stage.GROWTH_READY }
+        waitFor { app.getSystemService(NotificationManager::class.java).activeNotifications.all { it.id == Notifications.STATUS_ID } }
+        assertFalse(device.hasObject(By.text("Prepare next growth")))
+        assertEquals(Stage.GROWTH_READY, controller.state.value.saved.session.stage)
         assertTrue(TimerEngine.pending(controller.state.value.saved.session).isEmpty())
+        val inputs = device.findObjects(By.clazz("android.widget.EditText"))
+        assertEquals(1, inputs.size)
+        inputs.single().text = "900"
         device.wait(Until.findObject(By.text("Start Growth")), 6000).click()
         waitFor { controller.state.value.saved.session.stage == Stage.GROWTH_RUNNING }
         val next = controller.state.value.saved.session
         assertNotEquals(previous.id, next.id)
         assertTrue(next.growthStartedElapsed > previous.growthStartedElapsed)
-        assertEquals(4500L, next.config.growthSeconds)
+        assertEquals(4800L, next.config.growthSeconds)
         assertEquals(3, TimerEngine.pending(next).size)
     }
 }

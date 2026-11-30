@@ -39,7 +39,9 @@ class TimerController(context: Context) {
                 // v1.0 session's estimate during an APK update. Saving the hold time applies the new rule.
                 val configured = if (saved.session.stage == Stage.IDLE) saved.session.copy(
                     config = TimingConfig.forReactor(saved.session.config.reactorSeconds)) else saved.session
-                val restored = TimerEngine.recover(configured, clock.read())
+                val migrated = if (configured.stage == Stage.IDLE && configured.readyForNextGrowth)
+                    TimerEngine.prepareNextGrowth(configured, saved.preferences, clock.read()) else configured
+                val restored = TimerEngine.recover(migrated, clock.read())
                 mutable.value = AppState(saved.copy(session = restored), loaded = true)
                 if (restored.recoveryRequired && !saved.session.recoveryRequired) alerts.recovery(restored, saved.preferences)
                 refreshInternal(force = true)
@@ -111,12 +113,21 @@ class TimerController(context: Context) {
     }
 
     fun start() = change { s, now ->
-        require(s.stage == Stage.IDLE)
+        require(s.stage == Stage.IDLE || (s.stage == Stage.GROWTH_READY && s.readyForNextGrowth))
         Transition(TimerEngine.start(s.config, mutable.value.saved.preferences, now))
     }
     fun advance(early: Boolean = false) = change { s, now -> TimerEngine.advance(s, now, early) }
-    fun startGrowth() = change { s, now -> Transition(TimerEngine.startGrowth(s, now)) }
-    fun completeGrowth() = change { s, _ -> Transition(TimerEngine.completeGrowth(s)) }
+    fun startGrowth(config: TimingConfig? = null) = change { s, now ->
+        Transition(TimerEngine.startGrowth(if (config != null) TimerEngine.edit(s, config, now) else s, now))
+    }
+    fun completeGrowth() = change { s, _ ->
+        val next = TimerEngine.completeGrowth(s)
+        alerts.clear()
+        Transition(next)
+    }
+    fun skipPreparation() = change { s, now ->
+        Transition(TimerEngine.skipPreparation(s, mutable.value.saved.preferences, now))
+    }
     fun prepareNextGrowth() = change { s, now ->
         Transition(TimerEngine.prepareNextGrowth(s, mutable.value.saved.preferences, now))
     }

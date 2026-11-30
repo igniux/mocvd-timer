@@ -26,7 +26,7 @@ function Require([bool]$Condition, [string]$Message) {
     Write-Output ('PASS: ' + $Message)
 }
 
-$taskApk = Join-Path $taskRoot 'app\build-v1.2.0\outputs\apk\debug\app-debug.apk'
+$taskApk = Join-Path $taskRoot 'app\build-v1.3.0\outputs\apk\debug\app-debug.apk'
 Adb install -r $taskApk | Out-Null
 Adb shell am start -n lt.ignas.mocvd/.MainActivity | Out-Null
 Start-Sleep -Seconds 2

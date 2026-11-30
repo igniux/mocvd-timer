@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TimerEngineTest {
+    @Test fun `skip from idle or every preparation stage waits for manual growth start`() {
+        val clock = ClockReading(1000, 1000000, 1)
+        (listOf(Stage.IDLE) + Stage.entries.filter { it.isPreparation }).forEach { stage ->
+            val skipped = TimerEngine.skipPreparation(Session(stage = stage, phase = Phase.PAUSED), Preferences(), clock)
+            assertEquals(Stage.GROWTH_READY, skipped.stage)
+            assertFalse(skipped.isCounting)
+            assertTrue(TimerEngine.pending(skipped).isEmpty())
+            assertEquals(0L, skipped.growthStartedElapsed)
+            assertEquals(clock.elapsed, TimerEngine.startGrowth(skipped, clock).growthStartedElapsed)
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class) fun `skip cannot interrupt growth`() {
+        TimerEngine.skipPreparation(Session(stage = Stage.GROWTH_RUNNING), Preferences(), ClockReading(1000, 1000000, 1))
+    }
     private val now = ClockReading(100_000, 1_800_000_000_000, 8)
     private fun after(seconds: Long, base: ClockReading = now) = base.copy(elapsed = base.elapsed + seconds * 1000, wall = base.wall + seconds * 1000)
     private fun atDeadline(s: Session) = now.copy(elapsed = s.deadlineElapsed, wall = s.deadlineWall)
@@ -89,15 +104,15 @@ class TimerEngineTest {
         val running = growth().copy(config = TimingConfig.forReactor(900))
         val finished = TimerEngine.reconcile(running, atDeadline(running)).session
         val complete = TimerEngine.completeGrowth(finished)
-        assertEquals(Stage.IDLE, complete.stage)
+        assertEquals(Stage.GROWTH_READY, complete.stage)
         assertTrue(complete.readyForNextGrowth)
-        assertFalse(complete.isActive)
+        assertFalse(complete.isCounting)
         assertTrue(TimerEngine.pending(complete).isEmpty())
         assertTrue(complete.delivered.isEmpty())
         assertNotEquals(finished.id, complete.id)
         assertEquals(900L, complete.config.reactorSeconds)
         val preparedAt = after(8000)
-        val prepared = TimerEngine.prepareNextGrowth(complete, Preferences(), preparedAt)
+        val prepared = TimerEngine.reconcile(complete, preparedAt).session
         assertEquals(Stage.GROWTH_READY, prepared.stage)
         assertEquals(Phase.WAITING, prepared.phase)
         assertEquals(4800L, prepared.config.growthSeconds)

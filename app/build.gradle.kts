@@ -5,7 +5,7 @@ plugins {
 
 // The previous generated output contains Windows-protected directories. Keep this
 // release's outputs separate so both Android Studio and command-line builds can proceed.
-layout.buildDirectory.set(layout.projectDirectory.dir("build-v1.2.0"))
+layout.buildDirectory.set(layout.projectDirectory.dir("build-v1.3.0"))
 
 android {
     namespace = "lt.ignas.mocvd"
@@ -14,8 +14,8 @@ android {
         applicationId = "lt.ignas.mocvd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

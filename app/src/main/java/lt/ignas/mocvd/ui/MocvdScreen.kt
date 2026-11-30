@@ -56,6 +56,8 @@ fun MocvdScreen(state: AppState, controller: TimerController, onNotifications: (
         background = Color(0xFF061B24), surface = Panel, onSurface = Ink, onBackground = Ink,
         secondary = Teal, surfaceVariant = Color(0xFF193940), onSurfaceVariant = Muted)) {
         val session = state.saved.session
+        var growthHold by remember(session.id, session.config.reactorSeconds) { mutableStateOf(session.config.reactorSeconds.toString()) }
+        val selectedGrowth = runCatching { TimingConfig.forReactor(growthHold.toLong()) }.getOrNull()
         var now by remember { mutableStateOf(controller.clock.read()) }
         LaunchedEffect(Unit) { while (true) { now = controller.clock.read(); delay(200) } }
         var settings by remember { mutableStateOf(false) }
@@ -78,7 +80,7 @@ fun MocvdScreen(state: AppState, controller: TimerController, onNotifications: (
             }
             if (!state.loaded) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center), color = accent)
-            } else BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+            } else BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                 val compact = maxHeight < 690.dp
                 Column(Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxHeight()
                     .padding(horizontal = 24.dp, vertical = if (compact) 10.dp else 20.dp),
@@ -117,7 +119,7 @@ fun MocvdScreen(state: AppState, controller: TimerController, onNotifications: (
                         Text(when {
                             session.stage.isPreparation -> "PREPARATION  /  CYCLE ${session.stage.cycle} OF 3"
                             session.isGrowth -> "GROWTH SESSION"
-                            session.stage == Stage.GROWTH_READY -> "PREPARATION COMPLETE"
+                            session.stage == Stage.GROWTH_READY -> if (session.readyForNextGrowth) "NEXT GROWTH" else "GROWTH SETUP"
                             else -> "YOUR LAB, IN TIME"
                         }, color = accent, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(12.dp))
@@ -129,7 +131,7 @@ fun MocvdScreen(state: AppState, controller: TimerController, onNotifications: (
                             fontWeight = FontWeight.Light, textAlign = TextAlign.Center)
                         val displaySeconds = when (session.stage) {
                             Stage.IDLE -> if (session.readyForNextGrowth) session.config.growthSeconds else 110L
-                            Stage.GROWTH_READY -> session.config.growthSeconds
+                            Stage.GROWTH_READY -> selectedGrowth?.growthSeconds ?: session.config.growthSeconds
                             else -> session.remainingSeconds(now).coerceAtLeast(0)
                         }
                         val fraction = when {
@@ -171,7 +173,12 @@ fun MocvdScreen(state: AppState, controller: TimerController, onNotifications: (
                                 else "${session.stage.next.title} · ${formatTime(session.stage.next.durationSeconds)}",
                                 accent,
                             )
-                            session.stage == Stage.GROWTH_READY -> InfoCard("YOU SET THE START", "Growth and measurement reminders begin only after you tap Start Growth.", accent)
+                            session.stage == Stage.GROWTH_READY -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SecondsInput("Peak-temperature hold (seconds)", growthHold, onValue = { growthHold = it })
+                                Text(selectedGrowth?.let { "Estimated growth: ${formatTime(it.growthSeconds)} · ${it.growthSeconds} seconds" }
+                                    ?: "Enter a valid hold time (0–600900 seconds).", color = accent, fontSize = 12.sp)
+                                Text("Select the hold time, then tap Start Growth. Estimate: 3900 + hold seconds.", color = Muted, fontSize = 12.sp)
+                            }
                             session.stage == Stage.GROWTH_FINISHED -> InfoCard("ESTIMATED TIME ONLY",
                                 "Check the reactor. Physical process completion is unconfirmed.${if (session.overdueByEdit) " The edited estimate is ${formatTime(-session.remainingSeconds(now))} overdue." else ""}", accent)
                             session.isGrowth -> {
@@ -181,7 +188,7 @@ fun MocvdScreen(state: AppState, controller: TimerController, onNotifications: (
                                 } ?: "All reminders handled", accent)
                             }
                         }
-                        if (session.isGrowth || session.stage == Stage.GROWTH_READY) {
+                        if (session.isGrowth) {
                             TextButton(onClick = { editor = true }) {
                                 Text("Peak-temperature hold: ${session.config.reactorSeconds} s  ·  Edit", color = accent, fontSize = 12.sp)
                             }
@@ -194,9 +201,10 @@ fun MocvdScreen(state: AppState, controller: TimerController, onNotifications: (
                         when {
                             state.storageFailure -> PrimaryAction("Reset unreadable session", accent) { confirmation = "reset" }
                             session.recoveryRequired -> PrimaryAction("Accept recovered estimate", accent) { controller.acceptRecovery() }
-                            session.stage == Stage.IDLE && session.readyForNextGrowth -> PrimaryAction("Prepare next growth", accent) { controller.prepareNextGrowth() }
                             session.stage == Stage.IDLE -> PrimaryAction("Start process", accent) { controller.start() }
-                            session.stage == Stage.GROWTH_READY -> PrimaryAction("Start Growth", accent) { controller.startGrowth() }
+                            session.stage == Stage.GROWTH_READY -> PrimaryAction("Start Growth", accent, enabled = selectedGrowth != null) {
+                                selectedGrowth?.let { controller.startGrowth(it) }
+                            }
                             session.stage == Stage.GROWTH_FINISHED -> PrimaryAction("Process complete", accent) { controller.completeGrowth() }
                             session.stage.isPreparation && session.phase == Phase.WAITING -> PrimaryAction(
                                 if (session.stage == Stage.ATMOSPHERE_3) "Continue to Growth Ready" else "Start next stage · ${session.stage.next.title}", accent) { controller.advance() }
@@ -210,8 +218,11 @@ fun MocvdScreen(state: AppState, controller: TimerController, onNotifications: (
                             }
                             session.stage == Stage.GROWTH_RUNNING -> PrimaryAction("Adjust reactor hold time", accent) { editor = true }
                         }
+                        if ((session.stage == Stage.IDLE || session.stage.isPreparation) && !session.recoveryRequired && !state.storageFailure) {
+                            TextButton(onClick = { controller.skipPreparation() }) { Text("⏭ Skip to growth", color = accent, fontSize = 13.sp) }
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                            if (session.stage == Stage.IDLE && session.readyForNextGrowth) TextButton(onClick = { controller.start() }) {
+                            if (session.stage == Stage.GROWTH_READY && session.readyForNextGrowth) TextButton(onClick = { controller.start() }) {
                                 Text("Start full preparation", color = Muted, fontSize = 12.sp)
                             }
                             if (session.stage.isPreparation) TextButton(onClick = { confirmation = "restart" }) { Text("Restart stage", color = Muted, fontSize = 12.sp) }
@@ -310,8 +321,8 @@ private fun InfoCard(label: String, text: String, accent: Color) {
 }
 
 @Composable
-private fun PrimaryAction(label: String, accent: Color, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(18.dp),
+private fun PrimaryAction(label: String, accent: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF082A2D)), contentPadding = PaddingValues(14.dp)) {
         Text(label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.Center)
     }

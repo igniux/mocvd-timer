@@ -146,8 +146,16 @@ object TimerEngine {
 
     fun completeGrowth(s: Session): Session {
         require(s.stage == Stage.GROWTH_FINISHED && !s.recoveryRequired) { "Growth has not finished yet." }
-        return Session(config = s.config, speed = s.speed, readyForNextGrowth = true,
-            lastAction = "Process complete. Prepare another growth or start full preparation.")
+        return Session(stage = Stage.GROWTH_READY, config = TimingConfig.forReactor(s.config.reactorSeconds),
+            speed = s.speed, boot = s.boot, readyForNextGrowth = true,
+            lastAction = "Process complete. Select the hold time and start the next growth.")
+    }
+
+    fun skipPreparation(s: Session, preferences: Preferences, now: ClockReading): Session {
+        require((s.stage == Stage.IDLE || s.stage.isPreparation) && !s.recoveryRequired)
+        return Session(stage = Stage.GROWTH_READY, config = s.config,
+            speed = if (preferences.simulation) 30 else 1, boot = now.boot,
+            lastAction = "Preparation cycles skipped manually. Growth has not started.")
     }
 
     fun prepareNextGrowth(s: Session, preferences: Preferences, now: ClockReading): Session {

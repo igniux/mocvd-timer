@@ -1,5 +1,5 @@
 # Run tools/build.ps1 first. Packages source without SDK paths, caches, IDE state or private session data.
-param([string]$Version = '1.2.0')
+param([string]$Version = '1.3.0')
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path $PSScriptRoot -Parent
 $taskDestination = Join-Path $taskRoot 'deliverables'

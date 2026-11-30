@@ -1,5 +1,12 @@
 # MOCVD Process Monitor — Android App Specification v2
 
+> **Confirmed v1.3 changes (30 November 2026):** These supersede the older repeat-growth workflow below.
+>
+> - **Process complete** opens the next growth panel directly; remove the **Prepare next growth** step.
+> - Select the peak-temperature hold directly on the growth panel, with a display-only calculated total. **Start Growth** saves that selection and starts the timer in one action.
+> - Provide **⏭ Skip to growth** from idle or any vacuum/atmosphere stage. This immediately skips the remaining preparation cycles, cancels their pending timer, and opens the growth panel without starting growth or posting a ready push.
+> - Each growth uses a fresh session and fresh measurement/completion reminders. Retain the previous hold as the default. Migrate the older saved next-growth screen directly to the growth panel.
+
 > **Confirmed v1.2 changes (19 October 2026):** Development resumed at the user's request. These override conflicting requirements below.
 >
 > - Remove the **Growth ready push notification**.

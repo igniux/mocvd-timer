@@ -1,5 +1,15 @@
 # Validation record
 
+## Version 1.3.0 — 30 November 2026
+
+- Process complete now creates a fresh Growth Ready session directly. Old growth notifications are cleared, and no Prepare next growth action is shown.
+- The growth panel has an inline peak-temperature hold input and display-only estimate. Start Growth applies the selected hold and starts timing in a single serialized operation. Keyboard insets keep the start action accessible.
+- Skip to growth is available from idle and every preparation stage. It creates a fresh waiting session, cancels remaining preparation scheduling, and requires a separate manual growth start. Running growth cannot be interrupted by this action.
+- Legacy saved idle/next-growth state migrates directly to the growth panel; saved holds and preferences remain compatible.
+- Build and Android lint passed. All 46 unit tests and all eight AppSmokeTest UI tests passed on the OnePlus Nord 5, Android 16. The UI test selected 900 seconds on the next growth panel and verified a 4800-second growth estimate with fresh reminders.
+- Installed v1.3.0 in place. The original idle session and preferences were backed up before testing and restored afterward.
+- Outputs: app/build-v1.3.0 and deliverables/MOCVD-Timer-v1.3.0-debug.apk. Full-duration background/battery checks were not repeated for this workflow change.
+
 ## Version 1.2.0 — 19 October 2026
 
 - Removed Growth Ready push events. A defensive notification guard suppresses legacy ready events, and status refresh removes an already-posted ready notification from an older build.
